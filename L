@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic-Tac-Toe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0e0e0f;
+      color: #f0ede8;
+      font-family: 'Space Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: -2px;
+      color: #f0ede8;
+      text-align: center;
+    }
+
+    h1 span { color: #c8ff57; }
+
+    #status {
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #888;
+      text-align: center;
+      min-height: 1.2em;
+      transition: color 0.3s;
+    }
+
+    #status.win { color: #c8ff57; }
+
+    .scores {
+      display: flex;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    .score-card {
+      flex: 1;
+      background: #1a1a1c;
+      border: 1px solid #2a2a2c;
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .score-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #555;
+      margin-bottom: 0.4rem;
+    }
+
+    .score-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .score-val.x { color: #c8ff57; }
+    .score-val.o { color: #57c8ff; }
+    .score-val.d { color: #888; }
+
+    #board-wrap {
+      position: relative;
+      width: 380px;
+      height: 380px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      grid-template-rows: repeat(3, 120px);
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    #win-line {
+      position: absolute;
+      top: 0; left: 0;
+      width: 380px; height: 380px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #win-line line {
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #win-line line.draw { stroke-dashoffset: 0; }
+
+    .cell {
+      background: #1a1a1c;
+      border: 1px solid #2a2a2c;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 3rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      color: #f0ede8;
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) {
+      background: #222224;
+      border-color: #3a3a3c;
+      transform: scale(1.03);
+    }
+
+    .cell.x { color: #c8ff57; border-color: #c8ff5733; }
+    .cell.o { color: #57c8ff; border-color: #57c8ff33; }
+    .cell.win { background: #1e2a12; border-color: #c8ff57; }
+    .cell.taken { cursor: default; }
+
+    #restart {
+      background: #c8ff57;
+      color: #0e0e0f;
+      border: none;
+      border-radius: 10px;
+      padding: 0.85rem 2.5rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    #restart:hover { background: #d9ff7a; transform: scale(1.03); }
+    #restart:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>TIC<span>TAC</span>TOE</h1>
+
+    <div class="scores">
+      <div class="score-card">
+        <div class="score-label">Spieler X</div>
+        <div class="score-val x" id="sx">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-label">Unentschieden</div>
+        <div class="score-val d" id="sd">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-label">Spieler O</div>
+        <div class="score-val o" id="so">0</div>
+      </div>
+    </div>
+
+    <div id="status">X ist dran</div>
+
+    <div id="board-wrap">
+      <div id="board">
+        <button class="cell" onclick="move(0)"></button>
+        <button class="cell" onclick="move(1)"></button>
+        <button class="cell" onclick="move(2)"></button>
+        <button class="cell" onclick="move(3)"></button>
+        <button class="cell" onclick="move(4)"></button>
+        <button class="cell" onclick="move(5)"></button>
+        <button class="cell" onclick="move(6)"></button>
+        <button class="cell" onclick="move(7)"></button>
+        <button class="cell" onclick="move(8)"></button>
+      </div>
+      <svg id="win-line" viewBox="0 0 380 380" xmlns="http://www.w3.org/2000/svg">
+        <line id="the-line" x1="0" y1="0" x2="0" y2="0" stroke="transparent"/>
+      </svg>
+    </div>
+
+    <button id="restart" onclick="restart()">↺ Neu starten</button>
+  </div>
+
+  <script>
+    let board = Array(9).fill(null), cur = 'X', over = false;
+    let scores = { X: 0, O: 0, D: 0 };
+    const winCombos = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    const cells = () => document.querySelectorAll('.cell');
+    const status = () => document.getElementById('status');
+
+    function checkWin() {
+      for (const [a, b, c] of winCombos) {
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) return [a, b, c];
+      }
+      return null;
+    }
+
+    function move(i) {
+      if (board[i] || over) return;
+      board[i] = cur;
+      const el = cells()[i];
+      el.textContent = cur;
+      el.classList.add(cur.toLowerCase(), 'taken');
+
+      const w = checkWin();
+      if (w) {
+        w.forEach(j => cells()[j].classList.add('win'));
+        drawLine(w, cur);
+        status().textContent = `Spieler ${cur} gewinnt! 🎉`;
+        status().classList.add('win');
+        scores[cur]++; over = true; updateScores(); return;
+      }
+      if (board.every(Boolean)) {
+        status().textContent = 'Unentschieden!';
+        scores.D++; over = true; updateScores(); return;
+      }
+      cur = cur === 'X' ? 'O' : 'X';
+      status().textContent = `${cur} ist dran`;
+    }
+
+    function cellCenter(i) {
+      const col = i % 3, row = Math.floor(i / 3);
+      return { x: col * 130 + 65, y: row * 130 + 65 };
+    }
+
+    function drawLine(combo, player) {
+      const a = cellCenter(combo[0]), b = cellCenter(combo[2]);
+      const line = document.getElementById('the-line');
+      const color = player === 'X' ? '#c8ff57' : '#57c8ff';
+      line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+      line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+      line.setAttribute('stroke', color);
+      requestAnimationFrame(() => line.classList.add('draw'));
+    }
+
+    function restart() {
+      board = Array(9).fill(null); cur = 'X'; over = false;
+      cells().forEach(c => { c.textContent = ''; c.className = 'cell'; });
+      status().textContent = 'X ist dran';
+      status().classList.remove('win');
+      const line = document.getElementById('the-line');
+      line.classList.remove('draw');
+      line.setAttribute('stroke', 'transparent');
+    }
+
+    function updateScores() {
+      document.getElementById('sx').textContent = scores.X;
+      document.getElementById('so').textContent = scores.O;
+      document.getElementById('sd').textContent = scores.D;
+    }
+  </script>
+</body>
+</html>
